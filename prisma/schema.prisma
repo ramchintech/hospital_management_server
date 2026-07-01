@@ -1,0 +1,1486 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = "mysql://schoolAttendance:Sensarsoft%40123@[2a02:4780:12:f6a7::1]:3306/hospital_management"
+}
+
+enum HospitalStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AdminStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum PatientStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AppPaymentStatus {
+  PENDING
+  COMPLETED
+  FAILED
+  REFUND
+}
+
+model Hospital {
+  id             Int            @id @default(autoincrement()) //  @default(autoincrement())
+  name           String
+  address        String
+  photo          String         @default("https://img.freepik.com/premium-vector/hospital-logo-design-vector-illustration-white-background_272204-8968.jpg?w=2000")
+  HospitalStatus HospitalStatus @default(ACTIVE)
+  duedate        DateTime?
+  created_at     DateTime       @default(now())
+
+  phone                                   String
+  mail                                    String
+  Users                                   User[]
+  Admins                                  Admin[]
+  Patients                                Patient[]
+  Consultation                            Consultation[]
+  Wards                                   Wards[]
+  Medicines                               Medicine[]
+  MedicineBatch                           MedicineBatch[]
+  StockMovements                          StockMovement[]
+  Treatments                              Treatment[]
+  Medicians                               Medician[]
+  Injections                              Injection[]
+  Tonics                                  Tonic[]
+  TestingAndScannings                     TestingAndScanningPatient[]
+  TestingAndScanningHs                    TestingAndScanningHospital[]
+  RoomsAvailables                         RoomsAvailable[]
+  Payments                                Payment[]
+  Fees                                    Fees[]
+  MedicinePatients                        MedicinePatient[]
+  InjectionPatients                       InjectionPatient[]
+  TonicPatients                           TonicPatient[]
+  ScanAndTests                            ScanAndTest[]
+  Drawers                                 Drawer[]
+  IncomeAndExpenses                       IncomeAndExpense[]
+  cosmetics                               cosmetic[]
+  Tickets                                 Tickets[]
+  ScanAndTest                             ScanAndTests[]
+  Medicine                                Medicines[]
+  Tonic                                   Tonics[]
+  Injection                               Injections[]
+  Admission                               Admission[]
+  Prescription                            Prescription[]
+  ScanAndTestUnitReferencewithPerHospital ScanAndTestUnitReferencewithPerHospital[]
+  ScanAndTestsWithPerHospitals            ScanAndTestsWithPerHospital[]
+  PrescriptionDispense                    PrescriptionDispense[]
+  AppPayment                              AppPayment[]
+  submitTickets                           SubmitTicket[]
+  orderReceiveds                          OrderReceived[]
+}
+
+model AppPayment {
+  id            Int              @id @default(autoincrement())
+  hospital_Id   Int
+  baseAmount    Int
+  gst           Float
+  amount        Float
+  paidAt        DateTime         @default(now())
+  periodStart   DateTime
+  periodEnd     DateTime
+  transactionId String?
+  status        AppPaymentStatus @default(PENDING)
+  createdAt     DateTime         @default(now())
+
+  Hospital Hospital @relation(fields: [hospital_Id], references: [id])
+}
+
+model User {
+  id           Int       @id @default(autoincrement())
+  hospital_Id  Int
+  user_Id      String
+  password     String
+  role         String
+  device_Id    String?   @db.Text
+  sessionToken String?   @db.Text
+  isLoggedIn   Boolean   @default(false)
+  Admin        Admin[]
+  Patient      Patient[]
+  Hospital     Hospital  @relation(fields: [hospital_Id], references: [id])
+
+  @@unique([hospital_Id, user_Id])
+}
+enum accountType {
+  DEMO
+  REAL
+}
+
+model Admin {
+  id               Int            @id @default(autoincrement())
+  hospital_Id      Int
+  user_Id          String
+  name             String
+  designation      String?
+  role             String // e.g., Doctor, Nurse, Admin
+  accessDoctorRole Boolean        @default(false) // e.g., General Physician, Cardiologist, etc.
+  accessAdminRole  Boolean        @default(false) // e.g., Super Admin, Finance Admin, etc.
+  doctorAmount     Float?         @default(0)
+  inPatientAmount  Float?         @default(0)
+  isFirstLogin     Boolean        @default(true)
+  specialist       String?
+  accountType      accountType    @default(REAL)
+  assignDoctorId   String? // for Nurse/Staff to assign Doctor
+  permissions      Json? // store [1,2,3] etc for Medical Staff; keep NULL for ADMIN
+  phone            String
+  email            String
+  address          String
+  photo            String?        @default("https://as2.ftcdn.net/v2/jpg/05/89/93/27/1000_F_589932782_vQAEAZhHnq1QCGu5ikwrYaQD0Mmurm0N.jpg")
+  status           AdminStatus    @default(ACTIVE)
+  gender           String
+  createdAt        DateTime       @default(now())
+  updatedAt        DateTime       @updatedAt
+  Consultation     Consultation[]
+  // DoctorAssignment Admission[]    @relation("DoctorAssignment")
+  // NurseAssignment  Admission[]    @relation("NurseAssignment")
+  Prescription     Prescription[]
+
+  Doctor        Treatment[]    @relation("Doctor_Treatment")
+  Staff         Treatment[]    @relation("Staff_Treatment")
+  Hospital      Hospital       @relation(fields: [hospital_Id], references: [id])
+  User          User           @relation(fields: [hospital_Id, user_Id], references: [hospital_Id, user_Id])
+  submitTickets SubmitTicket[]
+
+  @@unique([hospital_Id, user_Id])
+}
+
+model ButtonPermissions {
+  id          Int    @id @default(autoincrement())
+  key         String
+  designation String
+
+  @@unique([designation, key])
+}
+
+model AdminStrator {
+  id          Int     @id @default(autoincrement())
+  user_Id     String
+  name        String
+  status      String
+  role        String
+  designation String?
+  phone       String
+  email       String
+  photo       String? @default("https://img.freepik.com/premium-vector/technology-concept-vector-illustration-featuring-consulting-design-flat-style-elements_1226483-4088.jpg?semt=ais_hybrid&w=740&q=80")
+  address     String
+  gender      String
+
+  @@map("administrator")
+}
+
+model Patient {
+  id              Int //@id @default(autoincrement())
+  hospital_Id     Int
+  user_Id         String?
+  staff_Id        String
+  name            String
+  ac_name         String?
+  phone           Json
+  email           Json
+  photo           String?       @default("null")
+  status          PatientStatus @default(ACTIVE)
+  address         Json?
+  bld_donate_date String?
+
+  dob                DateTime
+  gender             String?
+  bldGrp             String?
+  currentProblem     String?
+  medicalHistory     String?
+  tempCreatedAt      DateTime?
+  createdAt          String?
+  updatedAt          String?
+  Prescription       Prescription[]
+  Consultation       Consultation[]
+  Treatment          Treatment[]
+  TestingAndScanning TestingAndScanningPatient[]
+  Payments           Payment[]
+  MedicinePatients   MedicinePatient[]
+  InjectionPatients  InjectionPatient[]
+  TonicPatients      TonicPatient[]
+  Admission          Admission[]
+
+  Hospital Hospital @relation(fields: [hospital_Id], references: [id])
+  User     User?    @relation(fields: [hospital_Id, user_Id], references: [hospital_Id, user_Id])
+
+  @@unique([id, hospital_Id])
+}
+
+enum Status {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  ENDPROCESS
+  ENDPROCESSING
+  ONGOING
+  PENDING
+  ABANDONED
+  ADMITTED
+  DISCHARGED
+}
+
+enum QueueStatus {
+  PENDING
+  ONGOING
+  DRQUEUE
+  COMPLETED
+  CANCELLED
+}
+
+model app_versions {
+  id              Int     @id @default(autoincrement())
+  platform        String //android/ios/web 
+  latest_version  String
+  min_version     String
+  playStoreUrl    String  @db.Text
+  update_message  String  @db.Text
+  is_force_update Boolean
+  createdAt       String
+  updatedAt       String?
+}
+
+model play_store_customar {
+  id               Int     @id @default(autoincrement())
+  isAgreement      Boolean  @default(false)
+  isInterested     Boolean  @default(false)
+  personalDetails  Json
+  hospitalDetails  Json
+  createdAt        String
+  updateAt         String?
+}
+
+model Consultation {
+  id          Int    @id @default(autoincrement())
+  hospital_Id Int
+  patient_Id  Int
+  doctor_Id   String
+  purpose     String
+
+  // ✅ TOKEN SYSTEM
+  tokenNo      Int?
+  tokenDate    DateTime?
+  displayToken String?
+
+  symptoms             Boolean     @default(false)
+  notes                Json?
+  referredByDoctorName String?
+  registrationFee      Float       @default(0)
+  consultationFee      Float       @default(0)
+  consultationDrFee    Float       @default(0)
+  emergencyFee         Float       @default(0)
+  sugarTestFee         Float       @default(0)
+  cancelReason         String?
+  treatment            Boolean     @default(false)
+  patientType          String      @default("OP")
+  height               Float?
+  weight               Float?
+  BMI                  Float?
+  SPO2                 Float?
+  PK                   Float?
+  bp                   String?
+  sugar                String?
+  isTestOnly           Boolean     @default(false)
+  emergency            Boolean     @default(false)
+  sugerTest            Boolean     @default(false)
+  sugerTestQueue       Boolean     @default(false)
+  temperature          Float?
+  medicineTonic        Boolean     @default(false)
+  Injection            Boolean     @default(false)
+  medicineQueue        QueueStatus @default(PENDING)
+  scanningTesting      Boolean     @default(false)
+  status               Status      @default(PENDING)
+  queueStatus          QueueStatus @default(PENDING)
+  access               Json? //doctor:'1,2,3',nurse:'4,5'
+  createdAt            String?
+  updatedAt            String?
+  abandonedAt          DateTime?
+  paymentStatus        Boolean     @default(false)
+
+  Hospital                  Hospital                    @relation(fields: [hospital_Id], references: [id])
+  Patient                   Patient                     @relation(fields: [patient_Id, hospital_Id], references: [id, hospital_Id])
+  Doctor                    Admin                       @relation(fields: [hospital_Id, doctor_Id], references: [hospital_Id, user_Id])
+  MedicinePatient           MedicinePatient[]
+  Prescription              Prescription[]
+  InjectionPatient          InjectionPatient[]
+  TonicPatient              TonicPatient[]
+  Payment                   Payment[]
+  Admission                 Admission[]
+  TeatingAndScanningPatient TestingAndScanningPatient[]
+}
+
+model Treatment {
+  id             Int      @id @default(autoincrement())
+  hospital_Id    Int
+  staff_Id       Json
+  patient_Id     Int
+  doctor_Id      Json
+  treatmentName  Json?
+  startDate      String
+  endDate        String
+  progress       String?
+  treatmentNotes Json?
+  status         Status   @default(PENDING)
+  createdAt      DateTime @default(now())
+  paymentStatus  Boolean  @default(false)
+  Hospital       Hospital @relation(fields: [hospital_Id], references: [id])
+  Patient        Patient  @relation(fields: [patient_Id, hospital_Id], references: [id, hospital_Id])
+  Doctor         Admin[]  @relation("Doctor_Treatment")
+  Staff          Admin[]  @relation("Staff_Treatment")
+}
+
+//////////////////////////////////////////////New now create but not use => Medicines, Tonics, Injections /////////////////////////////////////////////////
+model Medicines {
+  id                     Int       @id @default(autoincrement())
+  hospitalId             Int
+  name                   String
+  code                   String?
+  stock                  Int       @default(0) // Current stock quantity
+  costPrice              Float // Purchase price per unit
+  MRP                    Float // Maximum Retail Price
+  sellingPrice           Float? // Selling price after discount
+  PTR                    Float? // Price to Retailer
+  HSNCode                String? // GST/HSN code
+  discountPercent        Float? // Discount offered %
+  cgstPercent            Float? // CGST %
+  sgstPercent            Float? // SGST %
+  freeUnits              Int? // Free units in promotional packs
+  producerId             Int? // Link to Manufacturer table
+  importerId             Int? // Link to Supplier table
+  unit                   String? // Unit type, e.g., tablet, ml
+  strength               String? // Strength, e.g., 500mg, 10ml
+  batchNumber            String? // Batch or lot number
+  expiryDate             DateTime? // Expiry date
+  manufacturingDate      DateTime? // Manufacturing date
+  minimumStock           Int? // Alert threshold
+  reorderLevel           Int? // Automatic reorder trigger
+  lastRestockedAt        DateTime? // Track last stock refill
+  isPrescriptionRequired Boolean   @default(false) // Flag if prescription is required
+  isActive               Boolean   @default(true) // Active/Inactive medicine
+  storageCondition       String? // Storage instructions
+  notes                  String? // Additional information for pharmacists
+  barcode                String?   @unique
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @updatedAt
+
+  // Relations
+  staffIds             Json? // Array/object of staff handling the medicine
+  Hospital             Hospital              @relation(fields: [hospitalId], references: [id])
+  manufacturer         Manufacturer?         @relation("MedicineManufacturer", fields: [producerId], references: [id])
+  importer             Supplier?             @relation("MedicineSupplier", fields: [importerId], references: [id])
+  //medicinePatients       MedicinePatient[]
+  medicineTransactions MedicineTransaction[] // Log of stock in/out
+  //MedicineAndInjection   MedicineAndInjection[]     @relation("MedicineAndInjection_Medicine")
+
+  @@unique([hospitalId, code])
+}
+
+model MedicineTransaction {
+  id          Int       @id @default(autoincrement())
+  medicineId  Int
+  type        String // 'IN', 'OUT', 'GIVEAWAY', 'SALE', 'RETURN'
+  packType    String? // e.g., "10 tablets"
+  quantity    Int
+  description String?
+  staffId     Int?
+  createdAt   DateTime  @default(now())
+  medicine    Medicines @relation(fields: [medicineId], references: [id])
+}
+
+model Tonics {
+  id                     Int       @id @default(autoincrement())
+  hospital_Id            Int
+  name                   String
+  code                   String?
+  stock                  Json? // { "250ml": 50, "500ml": 30 }
+  packSize               Json? // { "250ml": 250, "500ml": 500 } volume per pack
+  freeUnits              Json? // { "250ml": 50, "500ml": 0 } extra ml per pack
+  costPrice              Json?
+  MRP                    Json?
+  PTR                    Json?
+  sellingPrice           Json?
+  discountPercent        Float?
+  HSNCode                String?
+  cgstPercent            Float?
+  sgstPercent            Float?
+  producerId             Int?
+  importerId             Int?
+  batchNumber            String?
+  expiryDate             DateTime?
+  manufacturingDate      DateTime?
+  minimumStock           Json?
+  reorderLevel           Json?
+  isPrescriptionRequired Boolean   @default(false)
+  isActive               Boolean   @default(true)
+  storageCondition       String?
+  notes                  String?
+  staffIds               Json?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @default(now())
+
+  Hospital     Hospital      @relation(fields: [hospital_Id], references: [id])
+  manufacturer Manufacturer? @relation("TonicManufacturer", fields: [producerId], references: [id])
+  importer     Supplier?     @relation("TonicSupplier", fields: [importerId], references: [id])
+
+  tonicTransactions TonicTransaction[]
+
+  @@unique([hospital_Id, code])
+}
+
+model TonicTransaction {
+  id          Int      @id @default(autoincrement())
+  tonicId     Int
+  type        String // 'IN', 'OUT', 'GIVEAWAY', 'SALE', 'RETURN'
+  packType    String? // e.g., "250ml"
+  quantity    Int
+  description String?
+  staffId     Int?
+  createdAt   DateTime @default(now())
+  tonic       Tonics   @relation(fields: [tonicId], references: [id])
+}
+
+model Injections {
+  id                     Int       @id @default(autoincrement())
+  hospital_Id            Int
+  name                   String
+  code                   String?
+  stock                  Json? // { "1ml": 50, "2ml": 30 }
+  packSize               Json? // volume per pack
+  freeUnits              Json?
+  costPrice              Json?
+  MRP                    Json?
+  PTR                    Json?
+  sellingPrice           Json?
+  discountPercent        Float?
+  HSNCode                String?
+  cgstPercent            Float?
+  sgstPercent            Float?
+  producerId             Int?
+  importerId             Int?
+  batchNumber            String?
+  expiryDate             DateTime?
+  manufacturingDate      DateTime?
+  minimumStock           Json?
+  reorderLevel           Json?
+  isPrescriptionRequired Boolean   @default(false)
+  isActive               Boolean   @default(true)
+  storageCondition       String?
+  notes                  String?
+  staffIds               Json?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime  @default(now())
+
+  // Relations
+  Hospital              Hospital               @relation(fields: [hospital_Id], references: [id])
+  manufacturer          Manufacturer?          @relation("InjectionManufacturer", fields: [producerId], references: [id])
+  importer              Supplier?              @relation("InjectionSupplier", fields: [importerId], references: [id])
+  injectionTransactions InjectionTransaction[]
+
+  @@unique([hospital_Id, code])
+}
+
+model InjectionTransaction {
+  id          Int        @id @default(autoincrement())
+  injectionId Int
+  type        String // 'IN', 'OUT', 'GIVEAWAY', 'SALE', 'RETURN'
+  packType    String? // e.g., "1ml"
+  quantity    Int
+  description String?
+  staffId     Int?
+  createdAt   DateTime   @default(now())
+  injection   Injections @relation(fields: [injectionId], references: [id])
+}
+
+model Manufacturer {
+  id        Int      @id @default(autoincrement())
+  name      String
+  contact   String?
+  country   String?
+  category  String // 'Medicine', 'Tonic', 'Injection'
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  medicines  Medicines[]  @relation("MedicineManufacturer")
+  tonics     Tonics[]     @relation("TonicManufacturer")
+  injections Injections[] @relation("InjectionManufacturer")
+}
+
+model Supplier {
+  id        Int      @id @default(autoincrement())
+  name      String
+  contact   String?
+  country   String?
+  category  String // 'Medicine', 'Tonic', 'Injection'
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  medicines  Medicines[]  @relation("MedicineSupplier")
+  tonics     Tonics[]     @relation("TonicSupplier")
+  injections Injections[] @relation("InjectionSupplier")
+}
+
+///////////////////////////////////////////Medicines, Tonics, Injections End/////////////////////////////////////////////////
+
+enum TestingAndScanningStatus {
+  SCHEDULED
+  COMPLETED
+  CANCELLED
+  ABANDONED
+  PENDING
+}
+
+enum PaymentType {
+  ManualPay
+  OnlinePay
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+  CANCELLED
+  PARTIALLY_PAID
+  PAYLATER
+}
+
+enum Type {
+  REGISTRATIONFEE
+  TESTINGFEESANDSCANNINGFEE
+  DISCHARGEFEE
+  ADMISSIONFEE
+  ADVANCEFEE
+  DAILYTREATMENTFEE
+  ROOMFEE
+  INITIALFEE
+  SUPPLEMENTARYFEE
+  MEDICINEFEEANDINJECTIONFEE
+  MEDICINETONICINJECTIONFEES
+  ROOMCHARGE
+  TREATMENTFEE
+  OTHER
+}
+
+model Payment {
+  id              Int           @id @default(autoincrement())
+  hospital_Id     Int
+  patient_Id      Int
+  staff_Id        String?
+  consultation_Id Int?
+  prescription_Id Int?
+  admission_Id    Int?
+  reason          String
+  notes           String        @default("-")
+  status          PaymentStatus @default(PENDING)
+  amount          Float?
+  received_Amount Float?
+  paymentType     PaymentType?
+  type            Type?
+  transactionId   Json?
+  billingId       String?
+  createdBy       String?
+  updategdBy      String?
+  createdAt       String
+  updatedAt       String?
+  Hospital        Hospital      @relation(fields: [hospital_Id], references: [id])
+  Patient         Patient       @relation(fields: [patient_Id, hospital_Id], references: [id, hospital_Id])
+
+  TestingAndScanningPatients TestingAndScanningPatient[]
+  MedicinePatient            MedicinePatient[]
+  InjectionPatient           InjectionPatient[]
+  Admission                  Admission?                  @relation(fields: [admission_Id], references: [id])
+  TonicPatient               TonicPatient[]
+  Consultation               Consultation?               @relation(fields: [consultation_Id], references: [id])
+  Prescription               Prescription[]
+  Supplementary              SupplementaryBill[]
+}
+
+model SupplementaryBill {
+  id          Int     @id @default(autoincrement())
+  payment_Id  Int
+  description String  @default("-")
+  amount      Float   @default(0)
+  createdAt   String
+  updateAt    String?
+  Payment     Payment @relation(fields: [payment_Id], references: [id])
+}
+
+//////just create but not use ////////
+model RoomsAvailable {
+  id          Int      @id @default(autoincrement())
+  hospital_Id Int
+  staff_Id    String
+  roomNo      String
+  capacity    Int
+  notes       String
+  type        String // consider enum if limited set // e.g., ICU, General, Private
+  amount      Float
+  Hospital    Hospital @relation(fields: [hospital_Id], references: [id])
+}
+
+///////just create but not use ////////
+
+model Fees {
+  id          Int      @id @default(autoincrement())
+  hospital_Id Int
+  type        String?
+  amount      Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  Hospital    Hospital @relation(fields: [hospital_Id], references: [id])
+}
+
+enum Types {
+  SCAN
+  TEST
+}
+
+model TestingAndScanningPatient {
+  id                    Int                      @id @default(autoincrement())
+  hospital_Id           Int
+  patient_Id            Int
+  doctor_Id             Json
+  staff_Id              Json?
+  title                 String?
+  scheduleDate          DateTime
+  queueStatus           QueueStatus              @default(PENDING)
+  selectedOptions       Json?
+  selectedOptionResults Json?
+  unSelectedOptions     Json?
+  selectedOptionAmounts Json?
+  type                  String?
+  status                TestingAndScanningStatus @default(PENDING)
+  paymentStatus         Boolean                  @default(false)
+  scanImages            Json?
+  amount                Float?
+  reason                String?
+  result                String?
+  createdAt             String
+  updatedAt             String?
+  consultation_Id       Int?
+  payment_Id            Int? // link to Payment
+  Payment               Payment?                 @relation(fields: [payment_Id], references: [id])
+  Hospital              Hospital                 @relation(fields: [hospital_Id], references: [id])
+  Patient               Patient                  @relation(fields: [patient_Id, hospital_Id], references: [id, hospital_Id])
+  Consultation          Consultation?            @relation(fields: [consultation_Id], references: [id])
+}
+
+//////// now use ///////////////////
+model ScanAndTests {
+  id          Int     @id @default(autoincrement())
+  hospital_Id Int
+  title       String
+  type        Types
+  amount      Float?
+  createdAt   String?
+  updatedAt   String?
+
+  hospital Hospital            @relation(fields: [hospital_Id], references: [id])
+  options  ScanAndTestOption[]
+
+  @@unique([hospital_Id, title, type])
+  @@index([hospital_Id])
+}
+
+model ScanAndTestOption {
+  id         Int    @id @default(autoincrement())
+  scanTestId Int
+  optionName String
+  price      Float?
+
+  scanTest ScanAndTests             @relation(fields: [scanTestId], references: [id])
+  unitRef  ScanAndTestUnitReference @relation(fields: [optionName], references: [optionName])
+
+  @@unique([scanTestId, optionName])
+  @@index([scanTestId])
+  @@index([optionName])
+}
+
+model ScanAndTestUnitReference {
+  id          Int      @id @default(autoincrement())
+  optionName  String   @unique
+  optionTitle String
+  type        String?
+  unit        String
+  reference   Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  options ScanAndTestOption[]
+}
+
+//////// now use ///////////////////
+model Drawer {
+  id          Int      @id @default(autoincrement())
+  hospital_Id Int
+  admin_Id    String?
+  reason      String
+  amount      Float
+  type        String
+  note        String?
+  createdAt   String
+  updatedAt   String?
+  Hospital    Hospital @relation(fields: [hospital_Id], references: [id])
+}
+
+model IncomeAndExpense {
+  id          Int      @id @default(autoincrement())
+  hospital_Id Int
+  admin_Id    String?
+  reason      String
+  amount      Float
+  type        String
+  note        String?
+  createdAt   String
+  updatedAt   String?
+  Hospital    Hospital @relation(fields: [hospital_Id], references: [id])
+}
+
+///// need for medicine progress tracking ////// but not use yet ////
+model MedicineProgress {
+  id                Int      @id @default(autoincrement())
+  medicinePatientId Int
+  date              DateTime
+  morningTaken      Boolean  @default(false)
+  afternoonTaken    Boolean  @default(false)
+  nightTaken        Boolean  @default(false)
+
+  morningEmailSent   Boolean @default(false)
+  afternoonEmailSent Boolean @default(false)
+  nightEmailSent     Boolean @default(false)
+
+  MedicinePatient MedicinePatient @relation(fields: [medicinePatientId], references: [id])
+
+  @@index([medicinePatientId])
+}
+
+model TonicProgress {
+  id             Int      @id @default(autoincrement())
+  tonicPatientId Int
+  date           DateTime
+  morningTaken   Boolean  @default(false)
+  afternoonTaken Boolean  @default(false)
+  nightTaken     Boolean  @default(false)
+
+  morningEmailSent   Boolean @default(false)
+  afternoonEmailSent Boolean @default(false)
+  nightEmailSent     Boolean @default(false)
+
+  TonicPatient TonicPatient @relation(fields: [tonicPatientId], references: [id])
+
+  @@index([tonicPatientId])
+}
+
+model InjectionProgress {
+  id                 Int      @id @default(autoincrement())
+  injectionPatientId Int
+  date               DateTime
+  morningTaken       Boolean  @default(false)
+  afternoonTaken     Boolean  @default(false)
+  nightTaken         Boolean  @default(false)
+
+  morningEmailSent   Boolean @default(false)
+  afternoonEmailSent Boolean @default(false)
+  nightEmailSent     Boolean @default(false)
+
+  InjectionPatient InjectionPatient @relation(fields: [injectionPatientId], references: [id])
+
+  @@index([injectionPatientId])
+}
+
+////// need for medicine progress tracking ////// but not use yet ////
+
+model Tickets {
+  id          Int      @id @default(autoincrement())
+  hospital_Id Int
+  admin_Id    String
+  title       String
+  description String
+  status      Status
+  createdAt   String
+  updatedAt   String?
+  Hospital    Hospital @relation(fields: [hospital_Id], references: [id])
+}
+
+enum TicketStatus {
+  PENDING
+  OPEN
+  IN_PROGRESS
+  RESOLVED
+  CLOSED
+}
+
+model SubmitTicket {
+  id          Int          @id @default(autoincrement())
+  hospital_Id Int
+  admin_Id    String
+  description String
+  status      TicketStatus @default(PENDING)
+  created_at  DateTime     @default(now())
+  updated_at  DateTime     @updatedAt
+  Admin       Admin        @relation(fields: [hospital_Id, admin_Id], references: [hospital_Id, user_Id])
+
+  Hospital Hospital @relation(fields: [hospital_Id], references: [id])
+}
+
+/////// InPatient/////////////////
+
+model Wards {
+  id          Int      @id @default(autoincrement())
+  hospital_Id Int
+  name        String
+  type        String
+  beds        Bed[]
+  rent        Float?
+  createdAt   DateTime @default(now())
+  hospital    Hospital @relation(fields: [hospital_Id], references: [id])
+
+  @@unique([hospital_Id, name, type])
+}
+
+model Bed {
+  id         Int         @id @default(autoincrement())
+  bedNo      Int
+  wardId     Int
+  ward       Wards       @relation(fields: [wardId], references: [id])
+  status     BedStatus   @default(AVAILABLE)
+  createdAt  DateTime    @default(now())
+  admissions Admission[]
+
+  @@unique([wardId, bedNo])
+}
+
+enum BedStatus {
+  AVAILABLE
+  OCCUPIED
+  MAINTENANCE
+}
+
+// model Admission {
+//   id          Int @id @default(autoincrement())
+//   hospital_Id Int
+
+//   patient_Id Int
+//   patient    Patient @relation(fields: [patient_Id], references: [id])
+
+//   reason   String
+//   doctorId Int
+//   doctor   Admin  @relation("DoctorAssignment", fields: [doctorId], references: [id])
+
+//   nurseId Int
+//   nurse   Admin @relation("NurseAssignment", fields: [nurseId], references: [id])
+
+//   bedId Int
+//   bed   Bed @relation(fields: [bedId], references: [id])
+
+//   admitTime     DateTime  @default(now())
+//   dischargeTime DateTime?
+//   wardChange    Json?
+
+//   attenderDetail  Json?
+//   oldDoctorDetail Json?
+
+//   status AdmissionStatus @default(ADMITTED)
+
+//   charges  Charge[]
+//   hospital Hospital @relation(fields: [hospital_Id], references: [id])
+
+//   createdAt DateTime @default(now())
+//   updatedAt DateTime @updatedAt
+// }
+
+model Admission {
+  id              Int     @id @default(autoincrement())
+  hospital_Id     Int
+  consultation_Id Int?
+  patient_Id      Int
+  patient         Patient @relation(fields: [patient_Id, hospital_Id], references: [id, hospital_Id])
+
+  bedId Int
+  bed   Bed @relation(fields: [bedId], references: [id])
+
+  admitTime      DateTime  @default(now())
+  dischargeTime  DateTime?
+  wardChange     Json?
+  staffChange    Json?
+  notes          Json?
+  DrNotes        Json?
+  attenderDetail Json?
+
+  status AdmissionStatus @default(ADMITTED)
+
+  charges      Charge[]
+  hospital     Hospital      @relation(fields: [hospital_Id], references: [id])
+  consultation Consultation? @relation(fields: [consultation_Id], references: [id])
+
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  payments           Payment[]
+  doctorInstructions DoctorInstruction[]
+}
+
+enum DoctorInstructionStatus {
+  PENDING
+  COMPLETED
+  CANCELLED
+}
+
+model DoctorInstruction {
+  id           Int                     @id @default(autoincrement())
+  admission_Id Int
+  doctor_Id    String?
+  status       DoctorInstructionStatus @default(PENDING)
+  instruction  String
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  Admission    Admission               @relation(fields: [admission_Id], references: [id])
+}
+
+// model AdmissionRoomRent {
+//   id Int @id @default(autoincrement())
+//   admission_Id Int
+//   status ChargeStatus @default(PENDING)
+//   amount Float
+//   createdAt String
+//   updatedAt DateTime @updatedAt
+// }
+
+enum AdmissionStatus {
+  ADMITTED
+  COMPLETED
+  DISCHARGED
+  CANCELLED
+}
+
+enum ChargeStatus {
+  PENDING
+  PAID
+  CANCELLED
+}
+
+model Charge {
+  id          Int          @id @default(autoincrement())
+  admissionId Int
+  admission   Admission    @relation(fields: [admissionId], references: [id])
+  description String
+  chargeDate  DateTime? // 👈 VERY IMPORTANT (billing day)
+  amount      Float
+  status      ChargeStatus @default(PENDING)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+}
+
+//////new medicine all in one table --------------------------------
+
+enum StockMovementType {
+  IN
+  OUT
+  RETURN
+}
+
+enum MedicineOrderStatus {
+  ORDERED
+  NOT_ORDERED
+}
+
+model Medicine {
+  id           Int
+  hospital_Id  Int
+  name         String
+  category     String
+  stock        Int
+  ndc_code     String?
+  reorder      Int?
+  is_active    Boolean             @default(true)
+  created_at   DateTime            @default(now())
+  order_status MedicineOrderStatus @default(NOT_ORDERED) // ✅ new field
+
+  hospital              Hospital               @relation(fields: [hospital_Id], references: [id])
+  batches               MedicineBatch[]
+  //billItems BillItem[]
+  prescriptionMedicines PrescriptionMedicine[]
+  prescriptionDispenses PrescriptionDispense[]
+  orderReceiveds        OrderReceived[]
+
+  @@id([hospital_Id, id]) // ✅ composite PK
+  @@unique([hospital_Id, id]) // (implicit, but explicit is fine)
+}
+
+model MedicineBatch {
+  id                      Int      @id @default(autoincrement())
+  hospital_Id             Int
+  medicine_id             Int
+  HSN                     String?
+  batch_no                String
+  expiry_date             DateTime
+  manufacture_date        DateTime
+  total_stock             Int?
+  total_quantity          Int?
+  quantity                Int
+  free_quantity           Int?
+  unit                    Int
+  rack_no                 String?
+  mrp                     Float?
+  profit                  Float?
+  purchase_price_unit     Float?
+  purchase_price_quantity Float?
+  selling_price_quantity  Float
+  selling_price_unit      Float
+  purchase_details        Json?
+  supplier_id             Int? // ✅ THIS WAS MISSING
+  is_active               Boolean  @default(true)
+  created_at              DateTime @default(now())
+
+  hospital              Hospital               @relation(fields: [hospital_Id], references: [id])
+  medicine              Medicine               @relation(fields: [hospital_Id, medicine_id], references: [hospital_Id, id])
+  supplier              Suppliers?             @relation(fields: [hospital_Id, supplier_id], references: [hospital_Id, id])
+  movements             StockMovement[]
+  prescriptionDispenses PrescriptionDispense[]
+
+  @@unique([hospital_Id, medicine_id, batch_no])
+}
+
+enum OrderStatus {
+  ORDERED
+  RECEIVED
+}
+
+model OrderReceived {
+  id            Int         @id @default(autoincrement())
+  hospital_Id   Int
+  medicine_id   Int
+  quantity      Int
+  supplier_id   Int // ✅ ADD THIS
+  status        OrderStatus @default(ORDERED)
+  order_date    DateTime    @default(now())
+  received_date DateTime? // ✅ Date when the order is actually received
+  created_at    DateTime    @default(now())
+  updated_at    DateTime?   @updatedAt
+
+  hospital Hospital  @relation(fields: [hospital_Id], references: [id])
+  medicine Medicine  @relation(fields: [hospital_Id, medicine_id], references: [hospital_Id, id])
+  supplier Suppliers @relation(fields: [hospital_Id, supplier_id], references: [hospital_Id, id])
+
+  @@index([hospital_Id])
+  @@index([supplier_id])
+}
+
+model StockMovement {
+  id            Int               @id @default(autoincrement())
+  hospital_Id   Int
+  batch_id      Int
+  movement_type StockMovementType
+  quantity      Int
+  reason        String
+  reference     String?
+  movement_date DateTime          @default(now())
+
+  hospital Hospital @relation(fields: [hospital_Id], references: [id])
+
+  batch MedicineBatch @relation(fields: [batch_id], references: [id])
+}
+
+model Suppliers {
+  id             Int
+  hospital_Id    Int
+  name           String
+  phone          String
+  email          String?
+  address        String?
+  is_active      Boolean         @default(true)
+  created_at     DateTime        @default(now())
+  batches        MedicineBatch[]
+  orderReceiveds OrderReceived[]
+
+  @@id([hospital_Id, id]) // ✅ composite PK
+  @@unique([hospital_Id, name, phone])
+}
+
+enum PrescriptionStatus {
+  DRAFT
+  SIGNED
+  PARTIALLY_DISPENSED
+  DISPENSED
+  CANCELLED
+}
+
+// enum MedicineRoute {
+//   TABLET
+//   INJECTION
+//   SYRUP
+//   DROP
+//   OINTMENT
+//   CREAM
+//   SOAP
+//   OTHER
+// }
+
+enum MedicineStatus {
+  PENDING
+  CANCELLED
+  COMPLETED
+  PARTIALLY_DISPENSED
+  ONGOING
+}
+
+model Prescription {
+  id              Int    @id @default(autoincrement())
+  hospital_Id     Int
+  prescription_no String @unique
+  patient_Id      Int
+  doctor_Id       String
+  consultation_Id Int?
+  payment_Id      Int?
+
+  status         PrescriptionStatus @default(DRAFT)
+  notes          String?
+  follow_up_date DateTime?
+  valid_till     DateTime?
+
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  is_active  Boolean  @default(true)
+
+  hospital               Hospital                 @relation(fields: [hospital_Id], references: [id])
+  patient                Patient                  @relation(fields: [patient_Id, hospital_Id], references: [id, hospital_Id])
+  doctor                 Admin                    @relation(fields: [doctor_Id, hospital_Id], references: [user_Id, hospital_Id])
+  consultation           Consultation?            @relation(fields: [consultation_Id], references: [id])
+  payment                Payment?                 @relation(fields: [payment_Id], references: [id])
+  MedicineAdministration MedicineAdministration[]
+  medicines              PrescriptionMedicine[]
+}
+
+model PrescriptionMedicine {
+  id                 Int     @id @default(autoincrement())
+  prescription_Id    Int
+  medicine_Id        Int
+  batch_No           String
+  hospital_Id        Int
+  dosage             String?
+  route              String
+  frequency          String?
+  days               Float   @default(0.0) // Allows for fractional days, e.g., 0.5 for half a day
+  total_quantity     Int
+  total_amount       Int     @default(0)
+  dispensed_quantity Int     @default(0)
+
+  after_food Boolean @default(false)
+  morning    Boolean @default(false)
+  afternoon  Boolean @default(false)
+  night      Boolean @default(false)
+
+  instructions String?
+  status       MedicineStatus @default(PENDING)
+
+  created_at DateTime @default(now())
+
+  prescription Prescription @relation(fields: [prescription_Id], references: [id])
+  medicine     Medicine     @relation(fields: [hospital_Id, medicine_Id], references: [hospital_Id, id])
+
+  dispenses PrescriptionDispense[]
+
+  // @@unique([prescription_Id, medicine_Id])
+}
+
+model PrescriptionDispense {
+  id                       Int      @id @default(autoincrement())
+  hospital_Id              Int
+  prescription_medicine_Id Int
+  medicine_Id              Int
+  batch_Id                 Int
+  amount                   Int?
+  dispensed_days           Float    @default(0.0)
+  dispensed_quantity       Int
+  dispensed_by             Int
+  dispensed_at             DateTime @default(now())
+
+  hospital Hospital @relation(fields: [hospital_Id], references: [id])
+
+  prescriptionMedicine PrescriptionMedicine @relation(fields: [prescription_medicine_Id], references: [id])
+
+  medicine Medicine      @relation(fields: [hospital_Id, medicine_Id], references: [hospital_Id, id])
+  batch    MedicineBatch @relation(fields: [batch_Id], references: [id])
+}
+
+enum TimeSlot {
+  MORNING
+  AFTERNOON
+  EVENING
+  NIGHT
+  NOSLOT
+}
+
+enum AdministrationStatus {
+  PENDING
+  TAKEN
+  MISSED
+  WITHHELD
+}
+
+model MedicineAdministration {
+  id                       Int @id @default(autoincrement())
+  hospital_id              Int
+  patient_id               Int
+  prescription_id          Int
+  prescription_medicine_id Int
+  medicine_id              Int
+
+  medicine_name String
+  dose          String
+
+  date      DateTime // store as DATE (YYYY-MM-DD)
+  time_slot TimeSlot @default(NOSLOT)
+
+  status AdministrationStatus @default(PENDING)
+
+  taken_by Int?
+  taken_at DateTime?
+  remarks  String?
+
+  created_at DateTime @default(now())
+
+  Prescription Prescription @relation(fields: [prescription_id], references: [id])
+
+  @@unique([prescription_medicine_id, date, time_slot])
+}
+
+////////////////////////////// old table ////////////////////////////
+
+model Medician {
+  id                Int               @id @default(autoincrement())
+  hospital_Id       Int
+  medicianName      String
+  medicianCode      String?           @unique
+  stock             Int?
+  amount            Float
+  expiryDate        String?
+  manifacturingDate String?
+  staff_Id          Json? // Array/object
+  Hospital          Hospital          @relation(fields: [hospital_Id], references: [id])
+  MedicinePatients  MedicinePatient[]
+}
+
+model Tonic {
+  id                Int            @id @default(autoincrement())
+  hospital_Id       Int
+  tonicName         String
+  tonicCode         String? //@unique
+  stock             Json? // Quantity 250ml=stack=50, 500ml etc. 100ml=50
+  amount            Json?
+  staff_Id          Json? // Array/object
+  expiryDate        String?
+  manifacturingDate String?
+  Hospital          Hospital       @relation(fields: [hospital_Id], references: [id])
+  TonicPatients     TonicPatient[]
+}
+
+model Injection {
+  id                Int                @id @default(autoincrement())
+  hospital_Id       Int
+  injectionName     String
+  injectionCode     String? // @unique
+  stock             Json?
+  unit              String? // ✅ Added: mg, mL
+  amount            Json?
+  expiryDate        String?
+  manifacturingDate String?
+  staff_Id          Json? // Array/object
+  Hospital          Hospital           @relation(fields: [hospital_Id], references: [id])
+  InjectionPatients InjectionPatient[]
+}
+
+model MedicinePatient {
+  id              Int     @id @default(autoincrement())
+  hospital_Id     Int
+  patient_Id      Int
+  doctor_Id       String
+  medicine_Id     Int
+  consultation_Id Int?
+  reason          String?
+  quantity        Float
+  reduceQuantity  Float?
+  afterEat        Boolean
+  morning         Boolean @default(false)
+  afternoon       Boolean @default(false)
+  night           Boolean @default(false)
+  days            Int?    @default(0)
+  reduceDays      Int?    @default(0)
+  quantityNeeded  Float?
+  tabletsCharge   Int?
+  total           Float?
+  status          Status  @default(PENDING)
+  paymentStatus   Boolean @default(false)
+  createdAt       String?
+  updatedAt       String?
+
+  payment_Id       Int?
+  Payment          Payment?           @relation(fields: [payment_Id], references: [id])
+  Hospital         Hospital           @relation(fields: [hospital_Id], references: [id])
+  Patient          Patient            @relation(fields: [patient_Id, hospital_Id], references: [id, hospital_Id])
+  Medician         Medician           @relation(fields: [medicine_Id], references: [id])
+  Consultation     Consultation?      @relation(fields: [consultation_Id], references: [id])
+  MedicineProgress MedicineProgress[]
+}
+
+model InjectionPatient {
+  id              Int     @id @default(autoincrement())
+  hospital_Id     Int
+  patient_Id      Int
+  doctor_Id       String
+  injection_Id    Int
+  consultation_Id Int?
+  reason          String?
+  quantity        Int
+  Doase           String?
+  morning         Boolean @default(false)
+  afternoon       Boolean @default(false)
+  night           Boolean @default(false)
+  days            Int?    @default(0)
+  status          Status  @default(PENDING)
+  total           Float?
+  paymentStatus   Boolean @default(false)
+  createdAt       String?
+  updatedAt       String?
+
+  payment_Id        Int?
+  Payment           Payment?            @relation(fields: [payment_Id], references: [id])
+  Hospital          Hospital            @relation(fields: [hospital_Id], references: [id])
+  Patient           Patient             @relation(fields: [patient_Id, hospital_Id], references: [id, hospital_Id])
+  Injection         Injection           @relation(fields: [injection_Id], references: [id])
+  Consultation      Consultation?       @relation(fields: [consultation_Id], references: [id])
+  InjectionProgress InjectionProgress[]
+}
+
+model TonicPatient {
+  id              Int     @id @default(autoincrement())
+  hospital_Id     Int
+  patient_Id      Int
+  doctor_Id       String
+  tonic_Id        Int
+  consultation_Id Int?
+  reason          String?
+  quantity        Int
+  reduceQuantity  Float?
+  Doase           String?
+  afterEat        Boolean
+  morning         Boolean @default(false)
+  afternoon       Boolean @default(false)
+  night           Boolean @default(false)
+  days            Int     @default(0)
+  total           Float?
+  status          Status  @default(PENDING)
+  paymentStatus   Boolean @default(false)
+  createdAt       String?
+  updatedAt       String?
+
+  payment_Id    Int?
+  Payment       Payment?        @relation(fields: [payment_Id], references: [id])
+  Hospital      Hospital        @relation(fields: [hospital_Id], references: [id])
+  Patient       Patient         @relation(fields: [patient_Id, hospital_Id], references: [id, hospital_Id])
+  Tonic         Tonic           @relation(fields: [tonic_Id], references: [id])
+  Consultation  Consultation?   @relation(fields: [consultation_Id], references: [id])
+  TonicProgress TonicProgress[]
+}
+
+model cosmetic {
+  id          Int      @id @default(autoincrement())
+  hospital_Id Int
+  name        String
+  type        String? // consider enum if limited set
+  unit        String?
+  imageUrl    String?  @db.Text
+  stock       Int      @default(0)
+  amount      Float
+  staff_Id    Int
+  Hospital    Hospital @relation(fields: [hospital_Id], references: [id])
+}
+
+model TestingAndScanningHospital {
+  id          Int      @id @default(autoincrement())
+  hospital_Id Int
+  type        String // consider enum if limited set
+  status      String // consider enum
+  roomNo      String
+  staff_Id    Int
+  amount      Float
+  Hospital    Hospital @relation(fields: [hospital_Id], references: [id])
+}
+
+model ScanAndTest {
+  id          Int      @id @default(autoincrement())
+  hospital_Id Int
+  title       String
+  options     Json? // list of sub-tests [{ name, price }]
+  type        Types
+  amount      Float?
+  createdAt   String?
+  updatedAt   String?
+  Hospital    Hospital @relation(fields: [hospital_Id], references: [id])
+}
+
+model ScanAndTestUnitReferance {
+  id          Int      @id @default(autoincrement())
+  optionName  String   @unique // e.g. "Hemoglobin", "ALT", "Creatinine"
+  optionTitle String // e.g. "Hemoglobin (Hb)", "Alanine Aminotransferase (ALT)", "Creatinine"
+  unit        String // e.g. "g/dL", "mg/dL", "U/L"
+  referance   Json // JSON of ranges (age/gender/pregnancy keys)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// model ScanAndTestOptionWithPerHospital {
+//   id              Int    @id @default(autoincrement())
+//   scanTestId      Int
+//   unitReferenceId Int
+//   price           Float?
+
+//   scanTest ScanAndTestsWithPerHospital @relation(fields: [scanTestId], references: [id])
+
+//   unitRef ScanAndTestUnitReferencewithPerHospital @relation(fields: [unitReferenceId], references: [id])
+
+//   @@unique([scanTestId, unitReferenceId])
+//   @@index([scanTestId])
+// }
+model ScanAndTestsWithPerHospital {
+  id          Int      @id @default(autoincrement())
+  hospital_Id Int
+  title       String
+  type        Types
+  isActive    Boolean  @default(true)
+  amount      Float?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  hospital Hospital                                  @relation(fields: [hospital_Id], references: [id])
+  options  ScanAndTestUnitReferencewithPerHospital[]
+
+  @@unique([hospital_Id, title, type])
+  @@index([hospital_Id])
+}
+
+model ScanAndTestUnitReferencewithPerHospital {
+  id          Int                         @id @default(autoincrement())
+  hospital_Id Int
+  scanTestId  Int
+  optionName  String
+  isActive    Boolean                     @default(true)
+  type        String?
+  unit        String
+  price       Float?
+  reference   Json?
+  createdAt   DateTime                    @default(now())
+  updatedAt   DateTime                    @updatedAt
+  scanTest    ScanAndTestsWithPerHospital @relation(fields: [scanTestId], references: [id])
+  hospital    Hospital                    @relation(fields: [hospital_Id], references: [id])
+
+  @@unique([hospital_Id, optionName, scanTestId])
+  @@index([hospital_Id, optionName])
+}
